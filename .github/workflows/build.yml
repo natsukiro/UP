@@ -1,0 +1,22 @@
+name: Build UP
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 27f53d62107357da05ac53a0eca3a9858fd671d3
+      - name: Versione Swift
+        run: swift --version
+      - name: Compila
+        run: ./scripts/build-app.sh
+      - name: Impacchetta
+        run: |
+          ditto -c -k --keepParent 'dist/UP!.app' UP-app.zip
+          shasum -a 256 UP-app.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UP-app
+          path: UP-app.zip
