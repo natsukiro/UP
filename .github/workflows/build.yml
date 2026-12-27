@@ -1,22 +1,119 @@
-name: Build UP
-on: workflow_dispatch
+name: Build & Weekly Patch Update
+
+on:
+  schedule:
+    # Every Thursday at 08:00 UTC (after weekly/bi-weekly Wednesday LoL patches)
+    - cron: '0 8 * * 4'
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: 'Create/update GitHub Release even if the LoL patch did not change'
+        required: false
+        type: boolean
+        default: true
+      version_override:
+        description: 'Optional explicit app version (overrides VERSION file)'
+        required: false
+        type: string
+        default: ''
+  push:
+    branches: [master, main]
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
-          ref: 27f53d62107357da05ac53a0eca3a9858fd671d3
-      - name: Versione Swift
+          fetch-depth: 0
+
+      - name: Swift version
         run: swift --version
-      - name: Compila
-        run: ./scripts/build-app.sh
-      - name: Impacchetta
+
+      - name: Sync & verify latest League of Legends patch
+        id: sync
+        run: python3 scripts/sync-patch.py --update
+
+      - name: Verify translations
+        run: python3 scripts/gen-translations.py
+
+      - name: Commit updated patch metadata
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.sync.outputs.patch_changed == 'true'
         run: |
-          ditto -c -k --keepParent 'dist/UP!.app' UP-app.zip
-          shasum -a 256 UP-app.zip
-      - uses: actions/upload-artifact@v4
+          if ! git diff --quiet Sources/UP/Core/PatchInfo.swift VERSION; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Sources/UP/Core/PatchInfo.swift VERSION
+            git commit -m "chore: sync LoL patch ${{ steps.sync.outputs.display_patch }} (${{ steps.sync.outputs.ddragon_version }})"
+            git push
+          fi
+
+      - name: Resolve release version
+        id: version
+        run: |
+          if [[ -n "${{ inputs.version_override }}" ]]; then
+            echo "app_version=${{ inputs.version_override }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "app_version=${{ steps.sync.outputs.app_version }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build universal macOS release
+        env:
+          UP_GITHUB_REPO: ${{ github.repository }}
+        run: ./scripts/make-release.sh "${{ steps.version.outputs.app_version }}"
+
+      - name: Smoke test remote data sources
+        run: "'dist/UP!.app/Contents/MacOS/UP' --selftest-remote"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
         with:
           name: UP-app
-          path: UP-app.zip
+          path: |
+            dist/UP-*.dmg
+            dist/UP-*.zip
+            dist/checksums.txt
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.force_release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.app_version }}
+          DISPLAY_PATCH: ${{ steps.sync.outputs.display_patch }}
+          DDRAGON_VERSION: ${{ steps.sync.outputs.ddragon_version }}
+          PATCH_CHANGED: ${{ steps.sync.outputs.patch_changed }}
+        run: |
+          TAG="v${VERSION}"
+          if [[ "${{ github.event_name }}" == "schedule" && "$PATCH_CHANGED" != "true" ]] && gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists and patch did not change; skipping."
+            exit 0
+          fi
+
+          NOTES="$(mktemp)"
+          {
+            echo "## UP! ${VERSION} — LoL Patch ${DISPLAY_PATCH}"
+            echo ""
+            echo "- **Data Dragon version:** \`${DDRAGON_VERSION}\`"
+            echo "- **Season 2026 timers & counter items:** validated by \`scripts/sync-patch.py\`"
+            echo "- **Memory reading:** none (LCU + Live Client Data API + op.gg + CommunityDragon only)"
+            echo ""
+            echo "### SHA-256 checksums"
+            echo '```'
+            cat dist/checksums.txt
+            echo '```'
+          } > "$NOTES"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/UP-${VERSION}.dmg" "dist/UP-${VERSION}.zip" "dist/checksums.txt" --clobber
+            gh release edit "$TAG" --notes-file "$NOTES" --latest
+          else
+            gh release create "$TAG" "dist/UP-${VERSION}.dmg" "dist/UP-${VERSION}.zip" "dist/checksums.txt" \
+              --title "UP! ${VERSION} (Patch ${DISPLAY_PATCH})" \
+              --notes-file "$NOTES" \
+              --latest
+          fi
+          rm -f "$NOTES"

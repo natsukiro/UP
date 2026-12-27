@@ -57,6 +57,9 @@ final class AppSettings {
     var searchRegion: Region? { didSet { save(searchRegion?.rawValue ?? "", "searchRegion") } }
     var tierListRegion: Region? { didSet { save(tierListRegion?.rawValue ?? "", "tierListRegion") } }
     var tierListRank: EloTier { didSet { save(tierListRank.rawValue, "tierListRank") } }
+    var autoCheckUpdates: Bool { didSet { save(autoCheckUpdates, "autoCheckUpdates") } }
+    var updateRepo: String { didSet { save(updateRepo, "updateRepo") } }
+    var lastUpdateCheck: Double { didSet { save(lastUpdateCheck, "lastUpdateCheck") } }
 
     init() {
         defaults.register(defaults: [
@@ -65,6 +68,7 @@ final class AppSettings {
             "autoItemSets": true, "scoutTeam": true, "soundAlerts": true, "autoPlayAgain": false,
             "showOverlay": true, "autoOpenChampSelect": true, "hudToasts": true, "hudCompact": false, "hudScale": 1.0,
             "navigationStyle": NavigationStyle.top.rawValue, "searchRegion": "",
+            "autoCheckUpdates": true, "updateRepo": "", "lastUpdateCheck": 0.0,
         ])
         autoAccept = defaults.bool(forKey: "autoAccept")
         acceptDelay = defaults.double(forKey: "acceptDelay")
@@ -87,6 +91,9 @@ final class AppSettings {
         searchRegion = Region(rawValue: defaults.string(forKey: "searchRegion") ?? "")
         tierListRegion = Region(rawValue: defaults.string(forKey: "tierListRegion") ?? "")
         tierListRank = EloTier(rawValue: defaults.string(forKey: "tierListRank") ?? "") ?? .emeraldPlus
+        autoCheckUpdates = defaults.bool(forKey: "autoCheckUpdates")
+        updateRepo = defaults.string(forKey: "updateRepo") ?? ""
+        lastUpdateCheck = defaults.double(forKey: "lastUpdateCheck")
     }
 
     private func save(_ value: Any, _ key: String) { defaults.set(value, forKey: key) }

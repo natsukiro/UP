@@ -62,27 +62,31 @@ enum LiveGameAnalyzer {
     static let elderRespawn = 360.0
     static let inhibitorRespawn = 300.0
     static let dragonFirstSpawn = 300.0
-    static let baronFirstSpawn = 1500.0
+    static let baronFirstSpawn = 1200.0
 
     static let counterItems: [Int: String] = [
         3157: "Zhonya's: wait for the stasis to end before using your burst.",
-        2420: "Stopwatch: can use stasis once.",
+        2420: "Seeker's Armguard: can use stasis once.",
         3026: "Guardian Angel: revives after death, keep your ult or CC.",
         3140: "QSS: removes CC, don't open a fight with CC alone.",
-        6035: "Silvermere Dawn: removes CC.",
         3139: "Mercurial: removes CC.",
         3102: "Banshee's Veil: pop the shield with a weaker ability first.",
         3814: "Edge of Night: pop the shield with a weaker ability first.",
+        4632: "Verdant Barrier: pop the spell shield first.",
         3033: "Mortal Reminder: reduced healing, consider a counter item.",
         3075: "Thornmail: reduced healing when attacking.",
+        3076: "Bramble Vest: reduced healing when attacking.",
         3165: "Morellonomicon: reduced healing.",
         3916: "Oblivion Orb: reduced healing.",
+        3123: "Executioner's Calling: reduced healing.",
         6609: "Chempunk Chainsword: reduced healing.",
         6695: "Serpent's Fang: weakens shields.",
         3143: "Randuin's Omen: less damage from crits.",
         3110: "Frozen Heart: lower attack speed.",
         3065: "Spirit Visage: stronger enemy healing.",
         3156: "Maw of Malmortius: magic damage shield.",
+        2504: "Kaenic Rookern: regenerates a magic damage shield out of combat.",
+        6333: "Death's Dance: delays part of incoming damage as bleed.",
     ]
 
     static func analyze(_ data: LiveGameData, items: [Int: ItemInfo]) -> LiveGameSnapshot {

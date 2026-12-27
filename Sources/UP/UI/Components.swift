@@ -107,10 +107,23 @@ struct RefreshButton: View {
     }
 }
 
+private struct PanelFillsHeightKey: EnvironmentKey { static let defaultValue = false }
+private struct ContentBottomInsetKey: EnvironmentKey { static let defaultValue: CGFloat = 24 }
+private struct OpenPlayerKey: EnvironmentKey { static let defaultValue: ((PlayerQuery) -> Void)? = nil }
+
 extension EnvironmentValues {
-    @Entry var panelFillsHeight = false
-    @Entry var contentBottomInset: CGFloat = 24
-    @Entry var openPlayer: ((PlayerQuery) -> Void)?
+    var panelFillsHeight: Bool {
+        get { self[PanelFillsHeightKey.self] }
+        set { self[PanelFillsHeightKey.self] = newValue }
+    }
+    var contentBottomInset: CGFloat {
+        get { self[ContentBottomInsetKey.self] }
+        set { self[ContentBottomInsetKey.self] = newValue }
+    }
+    var openPlayer: ((PlayerQuery) -> Void)? {
+        get { self[OpenPlayerKey.self] }
+        set { self[OpenPlayerKey.self] = newValue }
+    }
 }
 
 struct Panel<Accessory: View, Content: View>: View {

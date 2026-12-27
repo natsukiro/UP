@@ -49,6 +49,10 @@ struct UPApp: App {
                     Task { await model.perform(tr("Match accepted")) { try await ClientActions.acceptMatch(client: $0) } }
                 }
                 .keyboardShortcut("a", modifiers: [.command, .shift])
+                Divider()
+                Button(tr("Check for updates…")) {
+                    Task { await model.updater.checkNow(settings: model.settings) }
+                }
             }
         }
 
@@ -66,6 +70,11 @@ struct UPApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if CommandLine.arguments.contains("--selftest-remote") {
+            NSApp.setActivationPolicy(.prohibited)
+            Task { @MainActor in exit(await SelfTest.run(remoteOnly: true)) }
+            return
+        }
         if CommandLine.arguments.contains("--selftest") {
             NSApp.setActivationPolicy(.prohibited)
             Task { @MainActor in exit(await SelfTest.run()) }

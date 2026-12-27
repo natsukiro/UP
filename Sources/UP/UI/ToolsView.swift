@@ -250,6 +250,51 @@ struct SettingsView: View {
                 Toggle(tr("Pop-up alerts"), isOn: $settings.hudToasts)
                 Text(tr("The HUD only appears while League of Legends is in front. Drag it anywhere, × hides it, ⌃⇧H brings it back and ⇧Tab switches to the match overview. Use windowed or borderless mode in the game.")).font(.caption).foregroundStyle(.secondary)
             }
+            Section(tr("Updates")) {
+                Toggle(tr("Check for updates automatically every week"), isOn: $settings.autoCheckUpdates)
+                LabeledContent(tr("Version")) {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("v\(model.updater.currentVersion) · Patch \(model.updater.bundledPatch)")
+                        if let live = model.updater.liveLoLPatch {
+                            Text(tr("Live LoL patch: %@", live)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                TextField(tr("GitHub repository"), text: $settings.updateRepo, prompt: Text("natsukiro/UP"))
+                HStack(spacing: 10) {
+                    Button(tr("Check now")) {
+                        Task { await model.updater.checkNow(settings: settings) }
+                    }
+                    .disabled(model.updater.isBusy)
+
+                    switch model.updater.state {
+                    case .idle:
+                        EmptyView()
+                    case .checking:
+                        ProgressView().controlSize(.small)
+                        Text(tr("Checking for updates…")).font(.caption).foregroundStyle(.secondary)
+                    case .upToDate:
+                        Text(tr("You're up to date.")).font(.caption).foregroundStyle(Theme.good)
+                    case let .available(release):
+                        Text(tr("Update %@ is available", release.version)).font(.caption).foregroundStyle(Theme.accent)
+                        Spacer()
+                        Button(tr("Open release")) {
+                            NSWorkspace.shared.open(release.dmgAssetURL ?? release.htmlURL)
+                        }
+                        Button(tr("Install update")) {
+                            Task { await model.updater.installUpdate(release) }
+                        }
+                    case let .downloading(progress):
+                        ProgressView().controlSize(.small)
+                        Text(tr("Downloading update… %d%%", Int((progress * 100).rounded()))).font(.caption).foregroundStyle(.secondary)
+                    case .installing:
+                        ProgressView().controlSize(.small)
+                        Text(tr("Installing update…")).font(.caption).foregroundStyle(.secondary)
+                    case let .failed(message):
+                        Text(message).font(.caption).foregroundStyle(Theme.warning).lineLimit(2)
+                    }
+                }
+            }
             Section {
                 Text(tr("UP! only uses the client's official local API (LCU) and the Live Client Data API. It never reads or modifies game memory."))
                     .font(.caption).foregroundStyle(.secondary)
@@ -259,6 +304,6 @@ struct SettingsView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.background)
         .tint(Theme.accent)
-        .frame(width: 580, height: 720)
+        .frame(width: 580, height: 760)
     }
 }

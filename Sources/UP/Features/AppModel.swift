@@ -19,6 +19,7 @@ struct Notice: Identifiable, Equatable {
 @Observable
 final class AppModel {
     let settings = AppSettings()
+    let updater = AppUpdater()
     let gameData = GameData()
     let advisor = DraftAdvisor()
     let hud = HUDState()
@@ -85,6 +86,9 @@ final class AppModel {
 
     func start() {
         Task { await connectionLoop() }
+        updater.startAutomaticLoop(settings: settings) { [weak self] release in
+            self?.notify(tr("Update %@ is available", release.version), .info)
+        }
     }
 
     private func connectionLoop() async {
@@ -111,7 +115,7 @@ final class AppModel {
 
         Task { await refreshMyProfile() }
         clientRegion = (try? await client.get("/riotclient/region-locale") as RegionLocale)?.webRegion.flatMap(Region.init(rawValue:))
-        if !gameData.isLoaded { await gameData.load(using: client) }
+        await gameData.load(using: client)
         await refreshPhase()
         Task { friends = (try? await client.get("/lol-chat/v1/friends")) ?? [] }
 

@@ -16,9 +16,14 @@ struct Bone: View {
     }
 }
 
+private struct ShimmersKey: EnvironmentKey { static let defaultValue = true }
+
 extension EnvironmentValues {
     /// Whether placeholders shimmer; off where nothing is actually loading yet.
-    @Entry var shimmers = true
+    var shimmers: Bool {
+        get { self[ShimmersKey.self] }
+        set { self[ShimmersKey.self] = newValue }
+    }
 }
 
 extension View {

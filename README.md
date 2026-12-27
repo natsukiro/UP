@@ -91,6 +91,14 @@ cd UP
 Needs a Swift 6 toolchain (Xcode 16 or later). `swift build && .build/debug/UP` runs it straight from source.
 </details>
 
+## Patch 26.24 & Weekly Auto-Updates
+
+- **Season 2026 ruleset (Patch 26.24 / Data Dragon `16.24.1`)**: Baron Nashor initial spawn updated to **20:00** (`1200s`), `counterItems` updated for active Patch 16.24.1 items, and `ARAM: Mayhem` / `URF` / `Brawl` queue labels added.
+- **Game data reload on reconnect**: `AppModel` reloads LCU static data whenever it reconnects after a client patch.
+- **Automated patch validation/sync**: run `python3 scripts/sync-patch.py --check` (or `--update` to bump `VERSION` and regenerate `Sources/UP/Core/PatchInfo.swift`).
+- **Weekly GitHub Actions workflow**: `.github/workflows/build.yml` runs every Thursday at `08:00 UTC` (plus on `workflow_dispatch` and pushes), verifies the latest LoL patch and remote APIs, builds a universal macOS release (`.dmg`, `.zip`, `checksums.txt`), runs `--selftest-remote`, and publishes a GitHub Release when a new patch is detected.
+- **In-app weekly updater**: `UP!` checks `<repo>/releases/latest` every 7 days (configurable in **Settings → Updates**, including custom GitHub fork override) and can download, unpack, replace `UP!.app`, and relaunch automatically.
+
 <details>
 <summary>Keyboard shortcuts</summary>
 

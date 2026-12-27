@@ -63,6 +63,14 @@ private struct ProfileButton: View {
             Picker(tr("Navigation style"), selection: Bindable(model.settings).navigationStyle) {
                 ForEach(NavigationStyle.allCases) { Text($0.title).tag($0) }
             }
+            if let release = model.updater.availableRelease {
+                Button(tr("Install update %@", release.version)) {
+                    Task { await model.updater.installUpdate(release) }
+                }
+            }
+            Button(tr("Check for updates…")) {
+                Task { await model.updater.checkNow(settings: model.settings) }
+            }
             Button(tr("Settings")) { openSettings() }
         } label: {
             ZStack(alignment: .bottomTrailing) {

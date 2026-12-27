@@ -670,7 +670,10 @@ extension HistoryGame {
         case 430, 490: return tr("Quickplay")
         case 480: return tr("Swiftplay")
         case 450: return "ARAM"
-        case 1700, 1710, 1750: return tr("Arena")
+        case let q? where QueueMode.mayhemQueues.contains(q): return tr("ARAM: Mayhem")
+        case 1700, 1710, 1740, 1750: return tr("Arena")
+        case 1900, 318, 1010: return "URF"
+        case 2300: return "Brawl"
         case 830, 840, 850, 870, 880, 890: return tr("Co-op vs AI")
         default: return gameType == "CUSTOM_GAME" ? tr("Custom game") : (gameMode ?? "").capitalized
         }

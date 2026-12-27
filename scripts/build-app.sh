@@ -3,6 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+VERSION="${VERSION_OVERRIDE:-$([[ -f VERSION ]] && tr -d '[:space:]' < VERSION || echo '1.5.0')}"
+UP_GITHUB_REPO="${UP_GITHUB_REPO:-natsukiro/UP}"
+UP_PATCH_VERSION="$(sed -n 's/.*static let displayPatch = "\([^"]*\)".*/\1/p' Sources/UP/Core/PatchInfo.swift | head -n 1)"
+UP_PATCH_VERSION="${UP_PATCH_VERSION:-26.24}"
+
 if [[ "${1:-}" == "--universal" ]]; then
   swift build -c release --arch arm64 --arch x86_64
   BINARY=.build/apple/Products/Release/UP
@@ -27,8 +32,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleExecutable</key><string>UP</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.4</string>
-    <key>CFBundleVersion</key><string>1.4</string>
+    <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+    <key>CFBundleVersion</key><string>${VERSION}</string>
+    <key>UPGitHubRepo</key><string>${UP_GITHUB_REPO}</string>
+    <key>UPPatchVersion</key><string>${UP_PATCH_VERSION}</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
@@ -37,4 +44,4 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 codesign --force --deep --sign - "$APP"
-echo "Hotovo: $APP"
+echo "Done: $APP (v${VERSION}, patch ${UP_PATCH_VERSION}, repo ${UP_GITHUB_REPO})"
